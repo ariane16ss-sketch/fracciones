@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafío de Fracciones - 6to de Primaria</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+            --correct: #22c55e;
+            --incorrect: #ef4444;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .game-container {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .score-board, .timer {
+            background: #e0e7ff;
+            color: var(--primary);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.95rem;
+        }
+
+        .question-box {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin: 25px 0;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .btn-option {
+            background-color: #f9fafb;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-option:hover {
+            border-color: var(--primary);
+            background-color: #eeefbe;
+        }
+
+        .btn-option.correct {
+            background-color: var(--correct) !important;
+            color: white;
+            border-color: var(--correct);
+        }
+
+        .btn-option.incorrect {
+            background-color: var(--incorrect) !important;
+            color: white;
+            border-color: var(--incorrect);
+        }
+
+        .feedback {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-top: 15px;
+            min-height: 30px;
+        }
+
+        .btn-next {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            display: none;
+            margin: 15px auto 0;
+        }
+
+        .btn-next:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div id="start-screen">
+        <h1>🏆 Maestros de las Fracciones</h1>
+        <p>Demuestra tu dominio simplificando, sumando y encontrando fracciones equivalentes.</p>
+        <button class="btn-next" style="display:inline-block;" onclick="startGame()">Comenzar Juego</button>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <div class="header">
+            <div class="score-board">Puntos: <span id="score">0</span></div>
+            <div class="timer">Pregunta <span id="current-q">1</span>/5</div>
+        </div>
+
+        <div class="question-box" id="question">Cargando...</div>
+
+        <div class="options-grid" id="options">
+            <!-- Las opciones se generan dinámicamente -->
+        </div>
+
+        <div class="feedback" id="feedback"></div>
+        <button class="btn-next" id="next-btn" onclick="nextQuestion()">Siguiente Pregunta</button>
+    </div>
+
+    <div id="end-screen" class="hidden">
+        <h2>🎉 ¡Juego Terminado!</h2>
+        <p>Tu puntuación final es: <strong><span id="final-score">0</span> / 50</strong></p>
+        <button class="btn-next" style="display:inline-block;" onclick="startGame()">Jugar de Nuevo</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            q: "¿Cuál de las siguientes fracciones es equivalente a 2/4?",
+            options: ["1/2", "3/4", "2/8", "4/2"],
+            correct: 0
+        },
+        {
+            q: "Resuelve: 1/3 + 1/6",
+            options: ["2/9", "1/2", "2/6", "3/6"],
+            correct: 1
+        },
+        {
+            q: "Si simplificas 12/18 a su mínima expresión, obtienes:",
+            options: ["6/9", "4/6", "2/3", "3/2"],
+            correct: 2
+        },
+        {
+            q: "Resuelve: 3/4 - 1/2",
+            options: ["2/2", "1/4", "2/4", "1/2"],
+            correct: 1
+        },
+        {
+            q: "¿Qué fracción es mayor?",
+            options: ["1/3", "1/5", "1/2", "1/8"],
+            correct: 2
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    function startGame() {
+        score = 0;
+        currentQuestionIndex = 0;
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        resetState();
+        const q = questions[currentQuestionIndex];
+        document.getElementById('question').innerText = q.q;
+        document.getElementById('current-q').innerText = currentQuestionIndex + 1;
+        document.getElementById('score').innerText = score;
+
+        const optionsContainer = document.getElementById('options');
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.classList.add('btn-option');
+            btn.innerText = opt;
+            btn.onclick = () => selectOption(btn, index, q.correct);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function resetState() {
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('next-btn').style.display = 'none';
+        const optionsContainer = document.getElementById('options');
+        optionsContainer.innerHTML = '';
+    }
+
+    function selectOption(btn, selectedIndex, correctIndex) {
+        const buttons = document.querySelectorAll('.btn-option');
+        buttons.forEach(b => b.disabled = true);
+
+        if (selectedIndex === correctIndex) {
+            btn.classList.add('correct');
+            document.getElementById('feedback').innerText = '¡Excelente! Respuesta correcta 🎉';
+            document.getElementById('feedback').style.color = 'var(--correct)';
+            score += 10;
+            document.getElementById('score').innerText = score;
+        } else {
+            btn.classList.add('incorrect');
+            buttons[correctIndex].classList.add('correct');
+            document.getElementById('feedback').innerText = 'Incorrecto. ¡Sigue practicando!';
+            document.getElementById('feedback').style.color = 'var(--incorrect)';
+        }
+
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            showQuestion();
+        } else {
+            showEndScreen();
+        }
+    }
+
+    function showEndScreen() {
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.remove('hidden');
+        document.getElementById('final-score').innerText = score;
+    }
+</script>
+</body>
+</html>
